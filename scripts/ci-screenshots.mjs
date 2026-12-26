@@ -98,8 +98,9 @@ async function main() {
     for (const shot of SHOTS) {
       const targetUrl = `http://127.0.0.1:${PORT}${shot.query}`;
       console.log(`Capturing ${shot.file} <- ${targetUrl}`);
-      await page.goto(targetUrl, { waitUntil: 'networkidle', timeout: 30000 });
-      await page.waitForTimeout(1500);
+      await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.waitForSelector('.morow-preview-root', { timeout: 30000 });
+      await page.waitForTimeout(2000);
       const outPath = path.join(OUT_DIR, shot.file);
       await page.screenshot({ path: outPath, fullPage: false });
       const size = fs.statSync(outPath).size;
