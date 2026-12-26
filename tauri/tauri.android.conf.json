@@ -19,7 +19,7 @@
   "bundle": {
     "android": {
       "minSdkVersion": 26,
-      "versionCode": 1527
+      "versionCode": 1528
     }
   }
 }
