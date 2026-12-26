@@ -141,9 +141,67 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  screenshots:
+    name: Capture preview screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Node.js 26
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Use npm 12
+        shell: bash
+        run: |
+          npm install -g npm@^12
+          node --version
+          npm --version
+
+      - name: Install npm dependencies
+        shell: bash
+        run: npm ci
+
+      - name: Build web app for preview screenshots
+        shell: bash
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID || '123456' }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH || '0123456789abcdef0123456789abcdef' }}
+        run: |
+          set -euo pipefail
+          npm run build:production
+          test -f dist/index.html
+
+      - name: Install Playwright Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save playwright
+          npx playwright install chromium --with-deps
+
+      - name: Run test server and capture screenshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/ci-screenshots.mjs
+          ls -lh screenshots
+
+      - name: Upload screenshot artifacts
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: morowgram-screenshots
+          path: screenshots/*.png
+          if-no-files-found: error
+          retention-days: 14
+
   publish:
     name: Publish desktop release
-    needs: build
+    needs: [build, screenshots]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -157,8 +215,15 @@ jobs:
       - name: Download build artifacts
         uses: actions/download-artifact@v8.0.2
         with:
+          pattern: morowgram-*-x64
           path: release-assets
           merge-multiple: true
+
+      - name: Download screenshots
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: morowgram-screenshots
+          path: screenshots
 
       - name: Prepare checksums
         shell: bash
@@ -179,16 +244,39 @@ jobs:
           version="$(node -e "const v = require('./package.json').version.split('.').map(Number); process.stdout.write(v[2] ? [v[0], v[1], v[2]].join('.') : [v[0], v[1]].join('.'))")"
           build="$(node -e "const v = require('./package.json').version.split('.').map(Number); process.stdout.write(String(v[0] * 10 + v[1]))")"
           tag="${RELEASE_TAG_INPUT:-v${version}}"
+          base_dl="https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}"
+          cat > release-notes.md <<EOF
+          morowGram desktop build ${version} (build ${build}) for Windows x64 and Linux x64.
+          Commit: \`${GITHUB_SHA}\`
+
+          ## Preview Screenshots
+
+          ### Morow Dark (chat)
+          ![Morow Dark](${base_dl}/screenshot-01-morow-dark.png)
+
+          ### 3D Crown Supporter Modal (#1)
+          ![Supporter Modal](${base_dl}/screenshot-02-supporter-modal.png)
+
+          ### Ocean Glass (chat)
+          ![Ocean Glass](${base_dl}/screenshot-03-ocean-glass.png)
+
+          ### AMOLED True Black (settings & banner)
+          ![AMOLED Settings](${base_dl}/screenshot-04-amoled-settings.png)
+
+          ### Neon Hyper-Glass & Developer Badge
+          ![Dev Badge](${base_dl}/screenshot-05-dev-badge.png)
+          EOF
           echo "Publishing GitHub Release $tag (version $version, build $build)"
           if gh release view "$tag" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
-            gh release upload "$tag" release-assets/* "morowgram-${version}-SHA256SUMS.txt" \
+            gh release upload "$tag" release-assets/* screenshots/*.png "morowgram-${version}-SHA256SUMS.txt" \
               --repo "${GITHUB_REPOSITORY}" --clobber
+            gh release edit "$tag" --repo "${GITHUB_REPOSITORY}" --notes-file release-notes.md
           else
-            gh release create "$tag" release-assets/* "morowgram-${version}-SHA256SUMS.txt" \
+            gh release create "$tag" release-assets/* screenshots/*.png "morowgram-${version}-SHA256SUMS.txt" \
               --repo "${GITHUB_REPOSITORY}" \
               --title "morowGram $version (build $build)" \
               --target "${GITHUB_SHA}" \
-              --notes "morowGram desktop build $version (build $build) for Windows x64 and Linux x64. Commit: ${GITHUB_SHA}"
+              --notes-file release-notes.md
           fi
 
       - name: Write summary
@@ -202,4 +290,6 @@ jobs:
             echo "- Platforms: Windows x64, Linux x64"
             echo "- Assets:"
             ls -1 release-assets 2>/dev/null | sed 's/^/  - /' || true
+            echo "- Screenshots:"
+            ls -1 screenshots 2>/dev/null | sed 's/^/  - /' || true
           } >> "$GITHUB_STEP_SUMMARY"

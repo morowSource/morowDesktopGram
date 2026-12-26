@@ -16,6 +16,15 @@ import {
   isChatWithVerificationCodesBot,
 } from '../../global/helpers';
 import { isApiPeerUser } from '../../global/helpers/peers';
+import {
+  formatMorowBadgeNumber,
+  isMorowDeveloperPeer,
+  isMorowOfficialChannelPeer,
+  MOROW_CROWN_EMOJI_ID,
+  MOROW_DEV_BADGE_EMOJI_ID,
+  openMorowSupporterModal,
+  useMorowBadge,
+} from '../../morow/badges';
 import buildClassName from '../../util/buildClassName';
 import buildStyle from '../../util/buildStyle';
 import { copyTextToClipboard } from '../../util/clipboard';
@@ -88,8 +97,25 @@ const FullNameTitle = ({
   const title = realPeer && (isUser ? getUserFullName(lang, realPeer) : getChatTitle(lang, realPeer));
   const isPremium = (isUser && realPeer.isPremium) || customPeer?.isPremium;
   const canShowEmojiStatus = withEmojiStatus && !isSavedMessages;
+  const isMorowDev = Boolean(isUser && isMorowDeveloperPeer(realPeer));
+  const isMorowChannel = Boolean(realPeer && !isUser && isMorowOfficialChannelPeer(realPeer));
+  const morowBadge = useMorowBadge(isUser && !isMorowDev ? realPeer.id : undefined);
   const emojiStatus = realPeer?.emojiStatus
     || (customPeer?.emojiStatusId ? { type: 'regular', documentId: customPeer.emojiStatusId } : undefined);
+
+  const handleMorowCrownClick = useLastCallback((e: React.MouseEvent) => {
+    if (!realPeer) return;
+    stopEvent(e);
+    if (isMorowDev) {
+      openMorowSupporterModal(realPeer.id, 'developer', title || undefined);
+      return;
+    }
+    if (isMorowChannel) {
+      openMorowSupporterModal(realPeer.id, 'channel', title || undefined);
+      return;
+    }
+    openMorowSupporterModal(realPeer.id, 'supporter', title || undefined);
+  });
 
   const handleTitleClick = useLastCallback((e) => {
     if (!title || !canCopyTitle) {
@@ -184,7 +210,45 @@ const FullNameTitle = ({
               </GiftEffectWrapper>
             </Transition>
           )}
-          {canShowEmojiStatus && !emojiStatus && isPremium && <StarIcon testId="premium-star" />}
+          {canShowEmojiStatus && (isMorowDev || isMorowChannel) && (
+            <span
+              className={styles.morowCrown}
+              role="button"
+              tabIndex={0}
+              title={isMorowDev ? 'morowGram Developer' : 'morowGram Official Channel'}
+              onClick={handleMorowCrownClick}
+            >
+              <CustomEmoji
+                className={buildClassName('no-selection', !withStatusTextColor && styles.statusPrimaryColor)}
+                documentId={MOROW_DEV_BADGE_EMOJI_ID}
+                testId="morow-dev-badge"
+                size={emojiStatusSize}
+                loopLimit={!noLoopLimit ? EMOJI_STATUS_LOOP_LIMIT : undefined}
+                observeIntersectionForLoading={observeIntersection}
+              />
+            </span>
+          )}
+          {canShowEmojiStatus && !isMorowDev && !isMorowChannel && morowBadge && (
+            <span
+              className={styles.morowCrown}
+              role="button"
+              tabIndex={0}
+              title={morowBadge.customText || `morowGram ${formatMorowBadgeNumber(morowBadge.number)}`}
+              onClick={handleMorowCrownClick}
+            >
+              <CustomEmoji
+                className={buildClassName('no-selection', !withStatusTextColor && styles.statusPrimaryColor)}
+                documentId={MOROW_CROWN_EMOJI_ID}
+                testId="morow-crown"
+                size={emojiStatusSize}
+                loopLimit={!noLoopLimit ? EMOJI_STATUS_LOOP_LIMIT : undefined}
+                observeIntersectionForLoading={observeIntersection}
+              />
+            </span>
+          )}
+          {canShowEmojiStatus && !emojiStatus && !isMorowDev && !isMorowChannel && !morowBadge && isPremium && (
+            <StarIcon testId="premium-star" />
+          )}
           {isMonoforum && (
             <div className={buildClassName(styles.monoforumBadge, monoforumBadgeClassName)}>
               {lang('MonoforumBadge')}

@@ -19,6 +19,7 @@ import switchTheme from '../../../util/switchTheme';
 import { getSystemTheme, setSystemThemeChangeCallback } from '../../../util/systemTheme';
 import { buildThemeColorOverrides } from '../../../util/theme';
 import { startWebsync, stopWebsync } from '../../../util/websync';
+import { initMorowBadges } from '../../../morow/badges';
 import { applyMorowSettings } from '../../../morow/dom';
 import { buildMorowThemeOverrides } from '../../../morow/themes';
 import { callApi } from '../../../api/gramjs';
@@ -181,6 +182,7 @@ addCallback((global: GlobalState) => {
     buildMorowThemeOverrides(theme, morow) || buildThemeColorOverrides(themes[theme], theme),
   );
   applyMorowSettings(morow);
+  initMorowBadges();
   setScrollbarWidthProperty();
 
   // Make sure global has the latest theme. Will cause `switchTheme` on change

@@ -4,6 +4,7 @@ import { getGlobal } from '../global';
 import { selectSharedSettings } from '../global/selectors/sharedState';
 import { IS_ANDROID } from '../util/browser/windowEnvironment';
 import { getMorowIconVariant } from './icons';
+import { argbHexToCssRgba, getMorowAndroidPreset } from './themes';
 import { cleanText } from './tools';
 
 const CLASS_TO_SETTING: Record<string, keyof MorowSettings> = {
@@ -21,7 +22,23 @@ const CLASS_TO_SETTING: Record<string, keyof MorowSettings> = {
   'morow-blur-media': 'blurMedia',
   'morow-hide-own-messages': 'hideOwnMessages',
   'morow-hide-reactions': 'hideReactions',
+  'morow-glass-enabled': 'glassEnabled',
+  'morow-dot-unread': 'dotUnreadBadge',
+  'morow-minimal-header': 'minimalChatHeader',
+  'morow-reduce-animations': 'reduceHeavyAnimations',
 };
+
+const PRESET_CSS_VARS = [
+  '--morow-bg',
+  '--morow-surface',
+  '--morow-bubble-out',
+  '--morow-bubble-in',
+  '--morow-text-primary',
+  '--morow-text-secondary',
+  '--morow-glass-tint',
+  '--morow-glass-border',
+  '--morow-accent',
+] as const;
 
 const SAFE_AREA_STYLE_VARS = [
   '--safe-area-top',
@@ -37,6 +54,42 @@ export function applyMorowSettings(settings: MorowSettings) {
   Object.entries(CLASS_TO_SETTING).forEach(([className, settingName]) => {
     root.classList.toggle(className, Boolean(settings[settingName]));
   });
+
+  const preset = getMorowAndroidPreset(settings.themeId);
+  const avatarPct = settings.squareAvatars && settings.avatarCornerPercent === 50
+    ? 22
+    : settings.avatarCornerPercent;
+  const bubbleRadius = preset?.bubbleCornerRadius ?? settings.bubbleCornerRadius;
+
+  root.style.setProperty('--morow-glass-blur', `${settings.glassBlurRadius}px`);
+  root.style.setProperty('--morow-glass-tint-alpha', (settings.glassTintAlpha / 100).toFixed(2));
+  root.style.setProperty('--morow-glass-border-alpha', (settings.glassBorderAlpha / 100).toFixed(2));
+  root.style.setProperty('--morow-avatar-radius', `${avatarPct}%`);
+  root.style.setProperty('--morow-bubble-radius', `${bubbleRadius}px`);
+  root.style.setProperty('--morow-section-radius', `${settings.sectionCornerRadius}px`);
+
+  if (preset) {
+    root.classList.add('morow-preset-theme');
+    root.classList.toggle('morow-amoled', Boolean(preset.isAmoled));
+    root.style.setProperty('--morow-accent', preset.accent);
+    if (preset.backgroundColor) root.style.setProperty('--morow-bg', preset.backgroundColor);
+    if (preset.surfaceColor) root.style.setProperty('--morow-surface', preset.surfaceColor);
+    if (preset.bubbleOutgoingColor) root.style.setProperty('--morow-bubble-out', preset.bubbleOutgoingColor);
+    if (preset.bubbleIncomingColor) root.style.setProperty('--morow-bubble-in', preset.bubbleIncomingColor);
+    if (preset.textPrimaryColor) root.style.setProperty('--morow-text-primary', preset.textPrimaryColor);
+    if (preset.textSecondaryColor) root.style.setProperty('--morow-text-secondary', preset.textSecondaryColor);
+    if (preset.glassTintColor) {
+      root.style.setProperty('--morow-glass-tint', argbHexToCssRgba(preset.glassTintColor));
+    }
+    if (preset.glassBorderColor) {
+      root.style.setProperty('--morow-glass-border', argbHexToCssRgba(preset.glassBorderColor));
+    }
+  } else {
+    root.classList.remove('morow-preset-theme', 'morow-amoled');
+    PRESET_CSS_VARS.forEach((cssVar) => {
+      root.style.removeProperty(cssVar);
+    });
+  }
 
   const iconId = getMorowIconVariant(settings.iconId).id;
   applyMorowFavicon(iconId);

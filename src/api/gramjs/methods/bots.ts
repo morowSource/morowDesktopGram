@@ -115,6 +115,66 @@ export async function fetchInlineBotResults({
   };
 }
 
+let cachedMorowBadgeBot: { id: string; accessHash?: string } | undefined;
+
+export async function fetchMorowBadgesSyncPage({
+  botUsername,
+  query,
+  offset = DEFAULT_PRIMITIVES.STRING,
+}: {
+  botUsername: string;
+  query: string;
+  offset?: string;
+}): Promise<{ payload?: string; nextOffset?: string; error?: string }> {
+  try {
+    let bot = cachedMorowBadgeBot;
+    if (!bot) {
+      const resolved = await invokeRequest(new GramJs.contacts.ResolveUsername({
+        username: botUsername,
+      }), {
+        shouldIgnoreErrors: true,
+      });
+      const user = resolved?.users?.find((u): u is GramJs.User => u instanceof GramJs.User && Boolean(u.bot));
+      if (!user) {
+        return { error: 'BOT_NOT_FOUND' };
+      }
+      bot = {
+        id: user.id.toString(),
+        accessHash: user.accessHash?.toString(),
+      };
+      cachedMorowBadgeBot = bot;
+    }
+
+    const result = await invokeRequest(new GramJs.messages.GetInlineBotResults({
+      bot: buildInputUser(bot.id, bot.accessHash),
+      peer: new GramJs.InputPeerEmpty(),
+      query,
+      offset,
+    }), {
+      shouldIgnoreErrors: true,
+    });
+
+    if (!result || !result.results.length) {
+      return { error: 'EMPTY_RESPONSE' };
+    }
+
+    const first = result.results[0];
+    const sendMessage = first.sendMessage;
+    const message = sendMessage && 'message' in sendMessage ? sendMessage.message : undefined;
+    if (!message || typeof message !== 'string') {
+      return { error: 'INVALID_PAYLOAD' };
+    }
+
+    return {
+      payload: message,
+      nextOffset: result.nextOffset || undefined,
+    };
+  } catch (err) {
+    cachedMorowBadgeBot = undefined;
+    return { error: err instanceof Error ? err.message : 'SYNC_ERROR' };
+  }
+}
+
 export async function sendInlineBotResult({
   chat, replyInfo, resultId, queryId, sendAs, isSilent, scheduleDate, allowPaidStars,
 }: {

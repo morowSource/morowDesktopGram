@@ -72,3 +72,4 @@ export const TON_CONNECT_IDB_STORE = new IdbStore('tt-tonconnect');
 export const WALLET_IDB_STORE = new IdbStore('tt-wallet');
 export const STORY_DRAFTS_IDB_STORE = new IdbStore('tt-story-drafts');
 export const MOROW_ARCHIVE_IDB_STORE = new IdbStore('tt-morow-archive');
+export const MOROW_BADGES_IDB_STORE = new IdbStore('tt-morow-badges');

@@ -5,10 +5,16 @@ import type { MorowCustomTheme, MorowSettings } from '../../../../morow/settings
 
 import { selectSharedSettings } from '../../../../global/selectors/sharedState';
 import { DEFAULT_MOROW_THEME_ID } from '../../../../morow/settings';
-import { MOROW_THEME_PRESETS, getMorowThemeName } from '../../../../morow/themes';
+import { getMorowLanguage } from '../../../../morow/strings';
+import {
+  getMorowThemeName,
+  MOROW_THEME_PRESETS,
+  type MorowThemePreset,
+} from '../../../../morow/themes';
 import { validateHexColor } from '../../../../util/themeStyle';
 
 import useHistoryBack from '../../../../hooks/useHistoryBack';
+import useLang from '../../../../hooks/useLang';
 import useMorowLang from '../../../../hooks/useMorowLang';
 
 import Island, { IslandTitle } from '../../../gili/layout/Island';
@@ -29,7 +35,9 @@ const MorowThemes = ({
   morow,
 }: OwnProps & StateProps) => {
   const { setMorowSettingOption } = getActions();
+  const lang = useLang();
   const t = useMorowLang();
+  const isRu = getMorowLanguage(lang.rawCode) === 'ru';
 
   const [name, setName] = useState('');
   const [accent, setAccent] = useState('#3D6BE0');
@@ -163,6 +171,53 @@ const MorowThemes = ({
     );
   }
 
+  function renderAndroidPresetCard(preset: MorowThemePreset) {
+    const isSelected = morow.themeId === preset.id;
+    const displayName = (isRu && preset.nameRu) ? preset.nameRu : preset.name;
+    const isGlass = Boolean(preset.glassTintColor && preset.id.includes('glass'));
+
+    return (
+      <button
+        key={preset.id}
+        type="button"
+        className={`morow-theme-swatch-card${isSelected ? ' is-active' : ''}`}
+        onClick={() => applyTheme(preset.id)}
+      >
+        <div
+          className="morow-theme-swatch-card__preview"
+          style={`background:${preset.backgroundColor};border-color:${preset.accent};`}
+        >
+          <span
+            className="morow-theme-swatch-card__bubble morow-theme-swatch-card__bubble--in"
+            style={`background:${preset.bubbleIncomingColor || preset.surfaceColor};`}
+          />
+          <span
+            className="morow-theme-swatch-card__bubble morow-theme-swatch-card__bubble--out"
+            style={`background:${preset.bubbleOutgoingColor || preset.accent};`}
+          />
+          <span
+            className="morow-theme-swatch-card__accent"
+            style={`background:${preset.accent};`}
+          />
+        </div>
+        <div className="morow-theme-swatch-card__meta">
+          <span className="morow-theme-swatch-card__name">{displayName}</span>
+          <span className="morow-theme-swatch-card__tags">
+            {preset.isAmoled && <span className="morow-chip">AMOLED</span>}
+            {isGlass && <span className="morow-chip">GLASS</span>}
+            {!preset.isAmoled && !isGlass && (
+              <span className="morow-chip">{preset.isDark ? 'DARK' : 'LIGHT'}</span>
+            )}
+          </span>
+        </div>
+        {isSelected && <span className="morow-theme-option__check">✓</span>}
+      </button>
+    );
+  }
+
+  const androidPresets = MOROW_THEME_PRESETS.filter((preset) => Boolean(preset.backgroundColor));
+  const legacyPresets = MOROW_THEME_PRESETS.filter((preset) => !preset.backgroundColor);
+
   return (
     <div className="settings-content custom-scroll">
       <IslandTitle>{t('themesTitle')}</IslandTitle>
@@ -173,7 +228,14 @@ const MorowThemes = ({
       <Island>
         <div className="morow-theme-list">
           {renderThemeOption(DEFAULT_MOROW_THEME_ID, t('themeDefault'), '', t('themeDefaultDesc'))}
-          {MOROW_THEME_PRESETS.map((preset) => (
+          {androidPresets.map(renderAndroidPresetCard)}
+        </div>
+      </Island>
+
+      <IslandTitle>{t('themesClassicSection')}</IslandTitle>
+      <Island>
+        <div className="morow-theme-list">
+          {legacyPresets.map((preset) => (
             renderThemeOption(preset.id, preset.name, preset.accent)
           ))}
         </div>

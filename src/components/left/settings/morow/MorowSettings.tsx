@@ -7,15 +7,18 @@ import type { IconName } from '../../../../types/icons';
 import { SettingsScreens } from '../../../../types';
 
 import { selectSharedSettings } from '../../../../global/selectors/sharedState';
+import { syncMorowBadges, useMorowBadgesCount } from '../../../../morow/badges';
 import { getMorowIconVariant } from '../../../../morow/icons';
 import { getMorowThemeName } from '../../../../morow/themes';
 
 import useHistoryBack from '../../../../hooks/useHistoryBack';
+import useLastCallback from '../../../../hooks/useLastCallback';
 import useMorowLang from '../../../../hooks/useMorowLang';
 
 import Island, { IslandTitle } from '../../../gili/layout/Island';
 import Row, { RowDividerInset, RowIcon } from '../../../gili/layout/Row';
 import Checkbox from '../../../ui/Checkbox';
+import MorowSupportBanner from './MorowSupportBanner';
 import MorowToolModal from './MorowToolModal';
 
 type OwnProps = {
@@ -44,10 +47,29 @@ const MorowSettings = ({
   onReset,
   morow,
 }: OwnProps & StateProps) => {
-  const { openSettingsScreen, setMorowSettingOption } = getActions();
+  const { openSettingsScreen, setMorowSettingOption, showNotification } = getActions();
   const t = useMorowLang();
+  const badgesCount = useMorowBadgesCount();
 
   const [activeTool, setActiveTool] = useState<MorowToolId | undefined>();
+  const [isSyncingBadges, setIsSyncingBadges] = useState(false);
+
+  const handleSyncBadges = useLastCallback(() => {
+    if (isSyncingBadges) return;
+    setIsSyncingBadges(true);
+    void syncMorowBadges(true).then((result) => {
+      setIsSyncingBadges(false);
+      if (result.ok) {
+        showNotification({
+          message: t('badgesSyncSuccess', { count: result.activeCount }),
+        });
+      } else {
+        showNotification({
+          message: t('badgesSyncError', { error: result.error || 'UNKNOWN' }),
+        });
+      }
+    });
+  });
 
   useHistoryBack({
     isActive,
@@ -71,8 +93,18 @@ const MorowSettings = ({
         <div className="morow-banner__subtitle">{t('settingsSubtitle')}</div>
       </div>
 
+      <MorowSupportBanner />
+
       <IslandTitle>{t('aboutSection')}</IslandTitle>
       <Island>
+        <Row
+          before={<RowIcon name="reload" color="green" />}
+          title={t('badgesSyncRow')}
+          subtitle={isSyncingBadges ? t('badgesSyncing') : t('badgesSyncRowDesc')}
+          after={String(badgesCount)}
+          dividerInset={RowDividerInset.IconCompact}
+          onClick={handleSyncBadges}
+        />
         <Row
           before={<RowIcon name="info" color="blue" />}
           title={t('aboutRow')}
@@ -170,6 +202,125 @@ const MorowSettings = ({
           subLabel={t('blurMediaDesc')}
           checked={morow.blurMedia}
           onCheck={(isChecked) => setMorowSettingOption({ blurMedia: isChecked })}
+        />
+      </Island>
+
+      <IslandTitle>{t('glassGeometrySection')}</IslandTitle>
+      <Island>
+        <Checkbox
+          label={t('glassEnabled')}
+          subLabel={t('glassEnabledDesc')}
+          checked={morow.glassEnabled}
+          onCheck={(isChecked) => setMorowSettingOption({ glassEnabled: isChecked })}
+        />
+        {morow.glassEnabled && (
+          <>
+            <div className="morow-slider-row">
+              <div className="morow-slider-row__header">
+                <span className="morow-slider-row__label">{t('glassBlurRadius')}</span>
+                <span className="morow-slider-row__value">{morow.glassBlurRadius} px</span>
+              </div>
+              <input
+                type="range"
+                className="morow-slider-row__input"
+                min={0}
+                max={40}
+                value={morow.glassBlurRadius}
+                onInput={(e) => setMorowSettingOption({ glassBlurRadius: Number(e.currentTarget.value) })}
+              />
+            </div>
+            <div className="morow-slider-row">
+              <div className="morow-slider-row__header">
+                <span className="morow-slider-row__label">{t('glassTintAlpha')}</span>
+                <span className="morow-slider-row__value">{morow.glassTintAlpha}%</span>
+              </div>
+              <input
+                type="range"
+                className="morow-slider-row__input"
+                min={15}
+                max={98}
+                value={morow.glassTintAlpha}
+                onInput={(e) => setMorowSettingOption({ glassTintAlpha: Number(e.currentTarget.value) })}
+              />
+            </div>
+            <div className="morow-slider-row">
+              <div className="morow-slider-row__header">
+                <span className="morow-slider-row__label">{t('glassBorderAlpha')}</span>
+                <span className="morow-slider-row__value">{morow.glassBorderAlpha}%</span>
+              </div>
+              <input
+                type="range"
+                className="morow-slider-row__input"
+                min={0}
+                max={100}
+                value={morow.glassBorderAlpha}
+                onInput={(e) => setMorowSettingOption({ glassBorderAlpha: Number(e.currentTarget.value) })}
+              />
+            </div>
+          </>
+        )}
+        <div className="morow-slider-row">
+          <div className="morow-slider-row__header">
+            <span className="morow-slider-row__label">{t('avatarCornerPercent')}</span>
+            <span className="morow-slider-row__value">{morow.avatarCornerPercent}%</span>
+          </div>
+          <input
+            type="range"
+            className="morow-slider-row__input"
+            min={0}
+            max={50}
+            value={morow.avatarCornerPercent}
+            onInput={(e) => setMorowSettingOption({
+              avatarCornerPercent: Number(e.currentTarget.value),
+              squareAvatars: false,
+            })}
+          />
+        </div>
+        <div className="morow-slider-row">
+          <div className="morow-slider-row__header">
+            <span className="morow-slider-row__label">{t('bubbleCornerRadius')}</span>
+            <span className="morow-slider-row__value">{morow.bubbleCornerRadius} px</span>
+          </div>
+          <input
+            type="range"
+            className="morow-slider-row__input"
+            min={6}
+            max={26}
+            value={morow.bubbleCornerRadius}
+            onInput={(e) => setMorowSettingOption({ bubbleCornerRadius: Number(e.currentTarget.value) })}
+          />
+        </div>
+        <div className="morow-slider-row">
+          <div className="morow-slider-row__header">
+            <span className="morow-slider-row__label">{t('sectionCornerRadius')}</span>
+            <span className="morow-slider-row__value">{morow.sectionCornerRadius} px</span>
+          </div>
+          <input
+            type="range"
+            className="morow-slider-row__input"
+            min={8}
+            max={24}
+            value={morow.sectionCornerRadius}
+            onInput={(e) => setMorowSettingOption({ sectionCornerRadius: Number(e.currentTarget.value) })}
+          />
+        </div>
+        <Checkbox
+          label={t('dotUnreadBadge')}
+          subLabel={t('dotUnreadBadgeDesc')}
+          checked={morow.dotUnreadBadge}
+          onCheck={(isChecked) => setMorowSettingOption({ dotUnreadBadge: isChecked })}
+        />
+        <Checkbox
+          label={t('minimalChatHeader')}
+          subLabel={t('minimalChatHeaderDesc')}
+          checked={morow.minimalChatHeader}
+          onCheck={(isChecked) => setMorowSettingOption({ minimalChatHeader: isChecked })}
+        />
+        <Checkbox
+          label={t('reduceHeavyAnimations')}
+          subLabel={t('reduceHeavyAnimationsDesc')}
+          checked={morow.reduceHeavyAnimations}
+          onCheck={(isChecked) => setMorowSettingOption({ reduceHeavyAnimations: isChecked })}
         />
       </Island>
 
