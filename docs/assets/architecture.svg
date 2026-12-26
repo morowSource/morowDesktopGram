@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="250" viewBox="0 0 1200 250" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0B1022"/>
+      <stop offset="1" stop-color="#0F1B38"/>
+    </linearGradient>
+    <linearGradient id="arrow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5B9BFF"/>
+      <stop offset="1" stop-color="#2FE0AE"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="1" y="1" width="1198" height="248" rx="22" fill="url(#bg)" stroke="#5B9BFF" stroke-opacity="0.25" stroke-width="1.5"/>
+
+  <text x="48" y="48" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif" font-size="14" font-weight="700" fill="#7DD3FC" letter-spacing="1.2">АРХИТЕКТУРА И СБОРКА</text>
+
+  <!-- Node 1: Frontend -->
+  <g transform="translate(48 76)">
+    <rect width="260" height="126" rx="16" fill="#141F3D" stroke="#5B9BFF" stroke-opacity="0.45" stroke-width="1.5"/>
+    <text x="24" y="38" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">Web A Core</text>
+    <text x="24" y="66" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif" font-size="13.5" fill="#9FB6DB">Teact · GramJS · TypeScript</text>
+    <text x="24" y="88" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif" font-size="13.5" fill="#9FB6DB">Vite · IndexedDB · CSS Themes</text>
+    <rect x="24" y="100" width="90" height="14" rx="7" fill="#5B9BFF" fill-opacity="0.2"/>
+    <text x="69" y="111" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif" font-size="9.5" font-weight="700" fill="#DCEBFF">dist/</text>
+  </g>
+
+  <!-- Arrow 1 -->
+  <g transform="translate(320 139)">
+    <line x1="0" y1="0" x2="54" y2="0" stroke="url(#arrow)" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M46 -7l10 7-10 7" stroke="#2FE0AE" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+
+  <!-- Node 2: Tauri -->
+  <g transform="translate(388 76)">
+    <rect width="260" height="126" rx="16" fill="#141F3D" stroke="#2FE0AE" stroke-opacity="0.45" stroke-width="1.5"/>
+    <text x="24" y="38" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">Tauri 2 Shell</text>
+    <text x="24" y="66" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif" font-size="13.5" fill="#9FB6DB">Rust · Native WebView</text>
+    <text x="24" y="88" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif" font-size="13.5" fill="#9FB6DB">Deep links (tg://) · Tray</text>
+    <rect x="24" y="100" width="114" height="14" rx="7" fill="#2FE0AE" fill-opacity="0.2"/>
+    <text x="81" y="111" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif" font-size="9.5" font-weight="700" fill="#C9FAEA">lol.morow.gram</text>
+  </g>
+
+  <!-- Arrow 2 -->
+  <g transform="translate(660 139)">
+    <line x1="0" y1="0" x2="54" y2="0" stroke="url(#arrow)" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M46 -7l10 7-10 7" stroke="#2FE0AE" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+
+  <!-- Node 3: Outputs -->
+  <g transform="translate(728 70)">
+    <rect width="424" height="40" rx="11" fill="#18254A" stroke="#5B9BFF" stroke-opacity="0.35"/>
+    <circle cx="22" cy="20" r="5" fill="#3DDC84"/>
+    <text x="38" y="25" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">Android</text>
+    <text x="114" y="25" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif" font-size="13" fill="#9FB6DB">morowgram-arm64.apk · minSdk 26</text>
+
+    <rect y="50" width="424" height="40" rx="11" fill="#18254A" stroke="#2FE0AE" stroke-opacity="0.35"/>
+    <circle cx="22" cy="70" r="5" fill="#38BDF8"/>
+    <text x="38" y="75" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">Windows</text>
+    <text x="114" y="75" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif" font-size="13" fill="#9FB6DB">NSIS setup (.exe) · x64</text>
+
+    <rect y="100" width="424" height="40" rx="11" fill="#18254A" stroke="#7B5CFF" stroke-opacity="0.35"/>
+    <circle cx="22" cy="120" r="5" fill="#A78BFA"/>
+    <text x="38" y="125" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">Linux</text>
+    <text x="114" y="125" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif" font-size="13" fill="#9FB6DB">AppImage &amp; .deb · x64</text>
+  </g>
+</svg>
