@@ -41,6 +41,12 @@ jobs:
             bundles: appimage,deb
             artifact: morowgram-linux-x64
             baseUrl: tauri://localhost
+          - platform: macos
+            os: macos-latest
+            target: x86_64-apple-darwin
+            bundles: app
+            artifact: morowgram-macos-x64
+            baseUrl: tauri://localhost
 
     steps:
       - name: Checkout
@@ -123,6 +129,15 @@ jobs:
             installer="$(find tauri/target -type f -path '*/bundle/nsis/*.exe' | head -n 1)"
             test -n "$installer"
             cp "$installer" "release-assets/morowgram-${version}-windows-x64-setup.exe"
+          elif [ "${{ matrix.platform }}" = "macos" ]; then
+            app_bundle="$(find tauri/target -maxdepth 5 -type d -path '*/bundle/macos/*.app' | head -n 1)"
+            test -n "$app_bundle"
+            dmg_stage="$(mktemp -d)"
+            cp -R "$app_bundle" "$dmg_stage/"
+            ln -s /Applications "$dmg_stage/Applications"
+            hdiutil create -volname "morowGram" -srcfolder "$dmg_stage" -ov -format UDZO \
+              "release-assets/morowgram-${version}-macos-x64.dmg"
+            rm -rf "$dmg_stage"
           else
             appimage="$(find tauri/target -type f -path '*/bundle/appimage/*.AppImage' | head -n 1)"
             deb="$(find tauri/target -type f -path '*/bundle/deb/*.deb' | head -n 1)"
@@ -246,7 +261,7 @@ jobs:
           tag="${RELEASE_TAG_INPUT:-v${version}}"
           base_dl="https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}"
           cat > release-notes.md <<EOF
-          morowGram desktop build ${version} (build ${build}) for Windows x64 and Linux x64.
+          morowGram desktop build ${version} (build ${build}) for Windows x64, Linux x64, and macOS x64 (amd64).
           Commit: \`${GITHUB_SHA}\`
 
           ## Preview Screenshots
@@ -287,7 +302,7 @@ jobs:
             echo "### morowGram desktop build"
             echo
             echo "- Commit: \`${GITHUB_SHA}\`"
-            echo "- Platforms: Windows x64, Linux x64"
+            echo "- Platforms: Windows x64, Linux x64, macOS x64 (amd64)"
             echo "- Assets:"
             ls -1 release-assets 2>/dev/null | sed 's/^/  - /' || true
             echo "- Screenshots:"
